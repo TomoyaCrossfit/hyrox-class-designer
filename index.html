@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYROX Class Designer</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HYROXClass" />
+  <meta name="theme-color" content="#FF6B2B" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #0A0A0A; color: #F0F0F0; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #FF6B2B; border-radius: 2px; }
+    .body-text { font-family: 'Barlow', sans-serif; }
+    .condensed { font-family: 'Barlow Condensed', sans-serif; }
+
+    .eq-chip { border: 1.5px solid #333; background: #111; border-radius: 6px; padding: 10px 12px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 8px; }
+    .eq-chip:hover { border-color: #FF6B2B; background: #1A1A1A; }
+    .eq-chip.selected { border-color: #FF6B2B; background: #1F0E05; }
+
+    .tab-btn { flex: 1; padding: 12px 6px; background: transparent; border: none; cursor: pointer; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #666; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab-btn.active { color: white; }
+    .tab-btn:hover:not(.active) { color: #AAA; }
+
+    .class-tab { padding: 10px 16px; background: #111; border: 1px solid #333; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; color: #666; transition: all 0.2s; white-space: nowrap; }
+    .class-tab.active { background: #1A1A1A; border-color: #FF6B2B; color: #FF6B2B; }
+    .class-tab:hover:not(.active) { color: #AAA; border-color: #444; }
+
+    .generate-btn { width: 100%; padding: 18px; background: linear-gradient(135deg, #FF6B2B, #FF3D00); border: none; border-radius: 8px; cursor: pointer; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; color: white; transition: all 0.2s; }
+    .generate-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,107,43,0.4); }
+    .generate-btn:disabled { background: #333; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .exercise-card { background: #111; border-left: 3px solid; border-radius: 0 6px 6px 0; padding: 14px 16px; margin-bottom: 10px; }
+
+    .spin { display: inline-block; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pulse-dot { width: 8px; height: 8px; background: #FF6B2B; border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.7); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .fade-in { animation: fadeIn 0.4s ease; }
+
+    .stepper-btn { width: 36px; height: 36px; background: #1A1A1A; border: 1px solid #333; border-radius: 6px; color: white; cursor: pointer; font-size: 18px; font-family: 'Barlow', sans-serif; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+    .stepper-btn:hover { background: #2A2A2A; border-color: #FF6B2B; }
+
+    .eq-stepper-btn { width: 24px; height: 24px; background: #2A2A2A; border: 1px solid #444; border-radius: 4px; color: white; cursor: pointer; font-size: 14px; font-family: 'Barlow', sans-serif; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+    .eq-stepper-btn:hover { background: #3A3A3A; border-color: #FF6B2B; }
+
+    .apikey-input { flex: 1; background: #0A0A0A; border: 1.5px solid #333; border-radius: 6px; color: #F0F0F0; font-family: 'Barlow', sans-serif; font-size: 13px; padding: 10px 14px; letter-spacing: 0.5px; transition: border-color 0.15s; outline: none; }
+    .apikey-input:focus { border-color: #FF6B2B; }
+    .apikey-input::placeholder { color: #444; }
+
+    .progress-bar-track { width: 100%; height: 4px; background: #222; border-radius: 2px; margin-top: 12px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #FF6B2B, #FF3D00); border-radius: 2px; transition: width 0.4s ease; }
+
+    .notion-btn { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: #1A1A1A; border: 1px solid #333; border-radius: 8px; color: #CCC; cursor: pointer; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; transition: all 0.2s; white-space: nowrap; }
+    .notion-btn:hover:not(:disabled) { border-color: #888; color: white; }
+    .notion-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .notion-btn.ok { background: #0D2A0D; border-color: #2D6A2D; color: #88FF88; }
+    .notion-btn.error { background: #2A0D0D; border-color: #6A2D2D; color: #FF8888; }
+
+    .theme-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    const HYROX_EQUIPMENT = [
+      { id: "ski_erg",        name: "SkiErg",                  icon: "⛷️",  unit: "台" },
+      { id: "sled_push",      name: "スレッドプッシュ",         icon: "🛷",  unit: "台" },
+      { id: "sled_pull",      name: "スレッドプル",             icon: "🔗",  unit: "台" },
+      { id: "burpee_broad",   name: "バーピーブロードジャンプ",  icon: "🏃",  unit: "レーン" },
+      { id: "rowing",         name: "ロウイング",               icon: "🚣",  unit: "台" },
+      { id: "farmers_carry",  name: "ファーマーズキャリー",      icon: "🏋️", unit: "セット" },
+      { id: "sandbag_lunges", name: "サンドバッグランジ",        icon: "🎒",  unit: "個" },
+      { id: "wall_balls",     name: "ウォールボール",            icon: "🏀",  unit: "個" },
+      { id: "kettlebell",     name: "ケトルベル",               icon: "🔔",  unit: "個" },
+      { id: "box",            name: "ボックス",                 icon: "📦",  unit: "台" },
+      { id: "barbell",        name: "バーベル",                 icon: "🏋️", unit: "本" },
+      { id: "resistance_band",name: "レジスタンスバンド",       icon: "↔️",  unit: "本" },
+      { id: "jump_rope",      name: "ジャンプロープ",            icon: "🪢",  unit: "本" },
+      { id: "medicine_ball",  name: "メディシンボール",          icon: "⚽",  unit: "個" },
+      { id: "ab_mat",         name: "アブマット",               icon: "🧘",  unit: "枚" },
+    ];
+
+    const CLASS_THEMES = [
+      { key: "hyrox_specific",     label: "HYROX動作特化",     color: "#FF6B2B", icon: "🏁" },
+      { key: "lactate",            label: "対乳酸能力向上",     color: "#FF3D6B", icon: "🔥" },
+      { key: "running",            label: "ラン対策",           color: "#FFAA00", icon: "🏃" },
+      { key: "strength_endurance", label: "筋持久力強化",       color: "#E8C547", icon: "💪" },
+      { key: "aerobic_base",       label: "有酸素ベース構築",   color: "#44DDAA", icon: "🫀" },
+      { key: "power",              label: "パワー開発",         color: "#AA44FF", icon: "⚡" },
+      { key: "grip_core",          label: "グリップ＆コア強化", color: "#44AAFF", icon: "🤜" },
+      { key: "race_simulation",    label: "レースシミュレーション", color: "#FF6B2B", icon: "🏆" },
+    ];
+
+    const LOADING_MSGS = [
+      "テーマを選定中...", "ウォームアップを組み立て中...",
+      "ストレングスを設計中...", "WODを構築中...", "コーチングポイントを磨き中...",
+    ];
+
+    // ── Notion helpers ──────────────────────────────────────────────
+    const txt  = (t) => ({ type: "text", text: { content: String(t || "") } });
+    const h2   = (t) => ({ object: "block", type: "heading_2",          heading_2:          { rich_text: [txt(t)] } });
+    const h3   = (t) => ({ object: "block", type: "heading_3",          heading_3:          { rich_text: [txt(t)] } });
+    const bull = (t) => ({ object: "block", type: "bulleted_list_item", bulleted_list_item: { rich_text: [txt(t)] } });
+    const para = (t) => ({ object: "block", type: "paragraph",          paragraph:          { rich_text: [txt(t)] } });
+    const divb = ()  => ({ object: "block", type: "divider",            divider: {} });
+    const call = (t, e) => ({ object: "block", type: "callout", callout: { rich_text: [txt(t)], icon: { type: "emoji", emoji: e } } });
+
+    const buildNotionBlocks = (cls, equipment) => {
+      const b = [];
+      if (cls.training_goal) b.push(call(cls.training_goal, "🎯"));
+      b.push(divb());
+      if (cls.warmup) {
+        b.push(h2("🔥 WARM UP — " + (cls.warmup.duration || "15分")));
+        if (cls.warmup.objective) b.push(call(cls.warmup.objective, "🎯"));
+        (cls.warmup.exercises || []).forEach(ex => {
+          b.push(h3(ex.name + (ex.duration_or_reps ? "　" + ex.duration_or_reps : "")));
+          if (ex.coaching) b.push(bull("💡 " + ex.coaching));
+        });
+        b.push(divb());
+      }
+      if (cls.strength) {
+        b.push(h2("💪 STRENGTH — " + (cls.strength.duration || "20分")));
+        if (cls.strength.overview) b.push(call(cls.strength.overview, "📋"));
+        (cls.strength.exercises || []).forEach(ex => {
+          b.push(h3(ex.name + (ex.sets_reps ? "　" + ex.sets_reps : "")));
+          if (ex.weight_guide) b.push(bull("重量: " + ex.weight_guide));
+          if (ex.coaching) b.push(bull("💡 " + ex.coaching));
+        });
+        b.push(divb());
+      }
+      if (cls.wod) {
+        b.push(h2("⚡ WOD — " + (cls.wod.duration || "25分")));
+        if (cls.wod.overview) b.push(call(cls.wod.overview, "📋"));
+        (cls.wod.exercises || []).forEach(ex => {
+          b.push(h3(ex.name + (ex.reps_or_duration ? "　" + ex.reps_or_duration : "")));
+          if (ex.equipment_note) b.push(bull("🔧 " + ex.equipment_note));
+          if (ex.coaching) b.push(bull("💡 " + ex.coaching));
+          if (ex.scaling) b.push(bull("📏 スケール: " + ex.scaling));
+        });
+        if (cls.wod.coach_notes) b.push(call("⚠️ " + cls.wod.coach_notes, "⚠️"));
+        b.push(divb());
+      }
+      if (cls.cool_down) {
+        b.push(h2("🧘 COOL DOWN — " + (cls.cool_down.duration || "")));
+        (cls.cool_down.exercises || []).forEach(ex => {
+          b.push(h3(ex.name + (ex.duration ? "　" + ex.duration : "")));
+          if (ex.coaching) b.push(bull("💡 " + ex.coaching));
+        });
+        b.push(divb());
+      }
+      b.push(h2("🏋️ 使用器具"));
+      HYROX_EQUIPMENT.filter(e => equipment[e.id]).forEach(e => b.push(bull(e.name + "：" + equipment[e.id] + e.unit)));
+      return b;
+    };
+
+    const notionPost = async (url, token, body) => {
+      const res = await fetch(url, { method: "POST", headers: { "Authorization": "Bearer " + token, "Notion-Version": "2022-06-28", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || JSON.stringify(json));
+      return json;
+    };
+    const notionPatch = async (url, token, body) => {
+      const res = await fetch(url, { method: "PATCH", headers: { "Authorization": "Bearer " + token, "Notion-Version": "2022-06-28", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || JSON.stringify(json));
+      return json;
+    };
+
+    // ── Components ──────────────────────────────────────────────────
+    function InfoBadge({ label, value, color }) {
+      if (!value) return null;
+      return (
+        <div style={{ background: "#0A0A0A", border: `1px solid ${color}44`, borderRadius: 6, padding: "6px 12px" }}>
+          <div className="condensed" style={{ fontSize: 10, letterSpacing: 2, color: "#666" }}>{label}</div>
+          <div className="condensed" style={{ fontSize: 14, color, fontWeight: 700, lineHeight: 1.3 }}>{value}</div>
+        </div>
+      );
+    }
+
+    function ExerciseCard({ ex, color, showEquipment }) {
+      return (
+        <div className="exercise-card" style={{ borderLeftColor: color }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ flex: 1 }}>
+              <div className="condensed" style={{ fontSize: 18, letterSpacing: 1, color: "white" }}>{ex.name}</div>
+              {showEquipment && ex.equipment_note && (
+                <div className="body-text" style={{ fontSize: 12, color: "#888", marginTop: 3 }}>🔧 {ex.equipment_note}</div>
+              )}
+              {ex.coaching && (
+                <div className="body-text" style={{ fontSize: 12, color: "#AAA", marginTop: 4, lineHeight: 1.6 }}>💡 {ex.coaching}</div>
+              )}
+              {ex.scaling && (
+                <div className="body-text" style={{ fontSize: 12, color: "#777", marginTop: 3 }}>📏 {ex.scaling}</div>
+              )}
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{ fontSize: 20, color, letterSpacing: 1, fontFamily: "'Bebas Neue', sans-serif" }}>
+                {ex.duration_or_reps || ex.sets_reps || ex.reps_or_duration}
+              </div>
+              {ex.weight_guide && (
+                <div className="body-text" style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{ex.weight_guide}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function WarmupSection({ data }) {
+      const color = "#FF6B2B";
+      return (
+        <div>
+          <InfoBadge label="TIME" value={data.duration} color={color} />
+          {data.objective && (
+            <div className="body-text" style={{ background: "#0A0A0A", borderLeft: `3px solid ${color}`, padding: "10px 14px", fontSize: 13, color: "#CCC", margin: "14px 0", lineHeight: 1.6 }}>
+              🎯 {data.objective}
+            </div>
+          )}
+          {(data.exercises || []).map((ex, i) => <ExerciseCard key={i} ex={ex} color={color} />)}
+        </div>
+      );
+    }
+
+    function StrengthSection({ data }) {
+      const color = "#E8C547";
+      return (
+        <div>
+          <InfoBadge label="TIME" value={data.duration} color={color} />
+          {data.overview && (
+            <div style={{ background: "#0D0C00", border: "1px solid #3A3000", borderRadius: 8, padding: "12px 14px", margin: "14px 0" }}>
+              <div className="condensed" style={{ fontSize: 11, letterSpacing: 2, color: "#888", marginBottom: 4 }}>📋 OVERVIEW</div>
+              <div className="body-text" style={{ fontSize: 13, color: "#DDD", lineHeight: 1.6 }}>{data.overview}</div>
+            </div>
+          )}
+          {(data.exercises || []).map((ex, i) => <ExerciseCard key={i} ex={ex} color={color} />)}
+        </div>
+      );
+    }
+
+    function WODSection({ data }) {
+      const color = "#00D4FF";
+      return (
+        <div>
+          <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+            <InfoBadge label="TIME" value={data.duration} color={color} />
+            {data.format && <InfoBadge label="FORMAT" value={data.format} color={color} />}
+          </div>
+          {data.overview && (
+            <div style={{ background: "#050D0F", border: "1px solid #0D2A30", borderRadius: 8, padding: "14px 16px", marginBottom: 16 }}>
+              <div className="condensed" style={{ fontSize: 11, letterSpacing: 2, color: "#888", marginBottom: 4 }}>📋 OVERVIEW</div>
+              <div className="body-text" style={{ fontSize: 13, color: "#DDD", lineHeight: 1.7 }}>{data.overview}</div>
+            </div>
+          )}
+          {(data.exercises || []).map((ex, i) => (
+            <div key={i}>
+              <div className="condensed" style={{ fontSize: 11, color: color, letterSpacing: 2, marginBottom: 4 }}>#{String(i+1).padStart(2,"0")}</div>
+              <ExerciseCard ex={ex} color={color} showEquipment />
+            </div>
+          ))}
+          {data.coach_notes && (
+            <div style={{ background: "#120A00", border: "1px solid #FF6B2B33", borderRadius: 8, padding: "12px 14px", marginTop: 12 }}>
+              <div className="condensed" style={{ fontSize: 11, letterSpacing: 2, color: "#FF6B2B", marginBottom: 4 }}>⚠️ COACH NOTES</div>
+              <div className="body-text" style={{ fontSize: 13, color: "#CCC", lineHeight: 1.6 }}>{data.coach_notes}</div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function CoolDownSection({ data }) {
+      const color = "#88FF88";
+      return (
+        <div>
+          <InfoBadge label="TIME" value={data.duration} color={color} />
+          <div style={{ marginTop: 14 }}>
+            {(data.exercises || []).map((ex, i) => (
+              <div key={i} style={{ background: "#0D1A0D", border: "1px solid #1E3A1E", borderRadius: 8, padding: "12px 16px", marginBottom: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                  <div>
+                    <div className="condensed" style={{ fontSize: 16, color: "white" }}>{ex.name}</div>
+                    {ex.coaching && <div className="body-text" style={{ fontSize: 12, color: "#88AA88", marginTop: 3, lineHeight: 1.5 }}>💡 {ex.coaching}</div>}
+                  </div>
+                  {ex.duration && <div style={{ color, fontFamily: "'Bebas Neue', sans-serif", fontSize: 16, flexShrink: 0 }}>{ex.duration}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ── ClassCard ────────────────────────────────────────────────────
+    function ClassCard({ cls, index, total, equipment, notionKey, notionDbId }) {
+      const [activeTab, setActiveTab] = useState("warmup");
+      const [notionStatus, setNotionStatus] = useState(null);
+      const [notionUrl, setNotionUrl] = useState("");
+
+      const theme = CLASS_THEMES.find(t => t.key === cls.theme_key) || CLASS_THEMES[0];
+      const TABS = [
+        { key: "warmup",   label: "WARM UP",   time: "15min", color: "#FF6B2B" },
+        { key: "strength", label: "STRENGTH",  time: "20min", color: "#E8C547" },
+        { key: "wod",      label: "WOD",       time: "25min", color: "#00D4FF" },
+        { key: "cooldown", label: "COOL DOWN", time: "",      color: "#88FF88" },
+      ];
+
+      const exportToNotion = async () => {
+        if (!notionKey.trim()) { alert("Notion APIキーを入力してください"); return; }
+        if (!notionDbId.trim()) { alert("Notion データベースIDを入力してください"); return; }
+        setNotionStatus("loading"); setNotionUrl("");
+        const raw = notionDbId.trim().replace(/-/g,"");
+        const dbId = [raw.slice(0,8),raw.slice(8,12),raw.slice(12,16),raw.slice(16,20),raw.slice(20)].join("-");
+        const blocks = buildNotionBlocks(cls, equipment);
+        const CHUNK = 100;
+        try {
+          const created = await notionPost("https://api.notion.com/v1/pages", notionKey.trim(), {
+            parent: { database_id: dbId },
+            properties: { title: { title: [txt(cls.class_title || "HYROX Class")] } },
+            children: blocks.slice(0, CHUNK),
+          });
+          for (let i = CHUNK; i < blocks.length; i += CHUNK)
+            await notionPatch(`https://api.notion.com/v1/blocks/${created.id}/children`, notionKey.trim(), { children: blocks.slice(i, i+CHUNK) });
+          setNotionUrl(created.url || ""); setNotionStatus("ok");
+        } catch(err) { console.error(err); setNotionStatus("error"); }
+      };
+
+      return (
+        <div className="fade-in">
+          {/* Header */}
+          <div style={{ background: "linear-gradient(135deg, #1A0D05, #111)", border: `1px solid ${theme.color}33`, borderRadius: 12, padding: "20px 24px", marginBottom: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: 1 }}>
+                <div className="theme-pill" style={{ background: theme.color + "22", border: `1px solid ${theme.color}55`, color: theme.color, marginBottom: 10 }}>
+                  {theme.icon} {theme.label}
+                </div>
+                <div style={{ fontSize: 22, letterSpacing: 3, color: theme.color, lineHeight: 1.1 }}>{cls.class_title}</div>
+              </div>
+              {total > 1 && (
+                <div className="condensed" style={{ fontSize: 12, color: "#555", letterSpacing: 2, paddingTop: 2 }}>CLASS {index+1} / {total}</div>
+              )}
+            </div>
+            {cls.training_goal && (
+              <div style={{ marginTop: 14, background: "#0A0A14", border: "1px solid #2A2A4A", borderRadius: 8, padding: "12px 14px" }}>
+                <div className="condensed" style={{ fontSize: 11, letterSpacing: 2, color: "#6688CC", marginBottom: 5 }}>🎯 TRAINING GOAL</div>
+                <div className="body-text" style={{ fontSize: 13, color: "#AACCFF", lineHeight: 1.7 }}>{cls.training_goal}</div>
+              </div>
+            )}
+          </div>
+
+          {/* Notion export */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+            <button className={`notion-btn${notionStatus==="ok"?" ok":notionStatus==="error"?" error":""}`} onClick={exportToNotion} disabled={notionStatus==="loading"}>
+              {notionStatus==="loading" ? <><span className="spin">◈</span> 書き込み中...</>
+               : notionStatus==="ok"    ? <>✅ Notion書き込み完了</>
+               : notionStatus==="error" ? <>❌ エラー（再試行）</>
+               :                         <>🗒️ Notionへ書き込む</>}
+            </button>
+            {notionStatus==="ok" && notionUrl && (
+              <a href={notionUrl} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "Barlow, sans-serif", fontSize: 13, color: "#88FF88", textDecoration: "underline" }}>ページを開く →</a>
+            )}
+            {notionStatus==="error" && <span className="body-text" style={{ fontSize: 12, color: "#FF8888" }}>APIキー・DB IDを確認してください</span>}
+          </div>
+
+          {/* Section tabs */}
+          <div style={{ background: "#111", border: "1px solid #1E1E1E", borderRadius: 12, overflow: "hidden" }}>
+            <div style={{ display: "flex", borderBottom: "1px solid #1E1E1E" }}>
+              {TABS.map(tab => (
+                <button key={tab.key} className={`tab-btn ${activeTab===tab.key?"active":""}`}
+                  style={{ borderBottomColor: activeTab===tab.key ? tab.color : "transparent", color: activeTab===tab.key ? tab.color : "#666" }}
+                  onClick={() => setActiveTab(tab.key)}>
+                  {tab.label}
+                  {tab.time && <span style={{ display: "block", fontSize: 11, opacity: 0.7 }}>{tab.time}</span>}
+                </button>
+              ))}
+            </div>
+            <div style={{ padding: "20px" }}>
+              {activeTab==="warmup"   && cls.warmup    && <WarmupSection   data={cls.warmup}    />}
+              {activeTab==="strength" && cls.strength  && <StrengthSection data={cls.strength}  />}
+              {activeTab==="wod"      && cls.wod       && <WODSection      data={cls.wod}       />}
+              {activeTab==="cooldown" && cls.cool_down && <CoolDownSection data={cls.cool_down} />}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Prompt builder ───────────────────────────────────────────────
+    function buildPrompt(equipmentList, themeKey, themeLabel, themeDesc, index, total) {
+      const varietyNote = total > 1
+        ? `これは${total}本中${index+1}本目のクラスです。他のクラスと重複しない種目・フォーマットで設計してください。\n`
+        : "";
+
+      return `あなたはHYROX専門コーチです。以下のテーマで60分のHYROXクラスを日本語で設計してください。
+${varietyNote}
+【クラステーマ】${themeLabel}
+${themeDesc}
+
+【使用可能器具】
+${equipmentList}
+
+【設計方針】
+- Warm Up 15分 / Strength 20分 / WOD 25分 / Cool Down の4パートで構成
+- ローテーションや人数・台数の計算は不要。純粋にテーマに沿った質の高いメニューを設計する
+- 各エクササイズに具体的なコーチングポイント（フォームキュー・呼吸・よくある誤り）を必ず記載する
+- WODはテーマに合ったフォーマット（AMRAP / For Time / EMOM / Tabata / RFT など）を選ぶ
+- スケーリングオプション（初心者向けの調整方法）を各種目に記載する
+- HYROXの競技特性（ランニング＋ファンクショナルフィットネス）を意識する
+
+以下のJSON形式のみで回答してください（マークダウン不要）：
+{
+  "class_title": "クラスのタイトル（テーマを反映した印象的な名前）",
+  "theme_key": "${themeKey}",
+  "training_goal": "このクラスで何を鍛えるか・HYROXのどの課題に対応するかを2〜3文で具体的に説明",
+  "warmup": {
+    "duration": "15分",
+    "objective": "ウォームアップの目的（テーマに合わせた準備内容）",
+    "exercises": [
+      {
+        "name": "エクササイズ名",
+        "duration_or_reps": "時間または回数",
+        "coaching": "コーチングポイント（フォーム・呼吸・よくある誤りなど）"
+      }
+    ]
+  },
+  "strength": {
+    "duration": "20分",
+    "overview": "ストレングスパートの概要・フォーマット説明（例：EMOMで実施、3セット法など）",
+    "exercises": [
+      {
+        "name": "エクササイズ名",
+        "sets_reps": "セット×回数（または時間）",
+        "weight_guide": "重量目安（男性/女性）",
+        "coaching": "コーチングポイント",
+        "scaling": "スケーリング方法"
+      }
+    ]
+  },
+  "wod": {
+    "duration": "25分",
+    "format": "フォーマット名（AMRAP / For Time / EMOM / Tabata / RFT 等）",
+    "overview": "WODの全体説明（フォーマット・ルール・スコアの取り方・ペーシング指示）",
+    "exercises": [
+      {
+        "name": "種目名",
+        "reps_or_duration": "回数または距離または時間",
+        "equipment_note": "使用器具と使い方のポイント",
+        "coaching": "コーチングポイント（テーマに関連したキュー）",
+        "scaling": "スケーリング方法"
+      }
+    ],
+    "coach_notes": "WOD全体を通じたコーチへの重要指示（ペーシング・安全・声かけのタイミングなど）"
+  },
+  "cool_down": {
+    "duration": "5〜10分",
+    "exercises": [
+      {
+        "name": "ストレッチ/回復種目名",
+        "duration": "時間",
+        "coaching": "効果・やり方のポイント"
+      }
+    ]
+  }
+}`;
+    }
+
+    // ── Main App ─────────────────────────────────────────────────────
+    function App() {
+      const [apiKey,        setApiKey]        = useState(() => localStorage.getItem("hyrox_anthropic_key") || "");
+      const [showKey,       setShowKey]        = useState(false);
+      const [notionKey,     setNotionKey]      = useState(() => localStorage.getItem("hyrox_notion_key") || "");
+      const [notionDbId,    setNotionDbId]     = useState(() => localStorage.getItem("hyrox_notion_db") || "");
+      const [showNotionKey, setShowNotionKey]  = useState(false);
+      const [equipment,     setEquipment]      = useState({});
+      const [classCount,    setClassCount]     = useState(1);
+      const [classes,       setClasses]        = useState([]);
+      const [activeClass,   setActiveClass]    = useState(0);
+      const [loading,       setLoading]        = useState(false);
+      const [progress,      setProgress]       = useState(0);
+      const [loadingMsg,    setLoadingMsg]      = useState("");
+      const intervalRef = useRef(null);
+
+      const saveKey = (val) => { setApiKey(val); localStorage.setItem("hyrox_anthropic_key", val); };
+      const saveNotionKey = (val) => { setNotionKey(val); localStorage.setItem("hyrox_notion_key", val); };
+      const saveNotionDb  = (val) => { setNotionDbId(val); localStorage.setItem("hyrox_notion_db", val); };
+
+      const toggleEquipment = (id) => setEquipment(prev => {
+        if (prev[id]) { const n={...prev}; delete n[id]; return n; }
+        return { ...prev, [id]: 1 };
+      });
+      const setCount = (id, delta) => setEquipment(prev => ({ ...prev, [id]: Math.max(1,(prev[id]||1)+delta) }));
+      const selectedEquipment = HYROX_EQUIPMENT.filter(e => equipment[e.id]);
+
+      const generateClasses = async () => {
+        if (!apiKey.trim()) { alert("Anthropic APIキーを入力してください"); return; }
+        if (selectedEquipment.length === 0) { alert("器具を1つ以上選択してください"); return; }
+
+        setLoading(true); setClasses([]); setActiveClass(0); setProgress(0);
+
+        const equipList = selectedEquipment.map(e => `・${e.name}（${equipment[e.id]}${e.unit}）`).join("\n");
+
+        let msgIdx = 0;
+        setLoadingMsg(LOADING_MSGS[0]);
+        intervalRef.current = setInterval(() => {
+          msgIdx = (msgIdx+1) % LOADING_MSGS.length;
+          setLoadingMsg(LOADING_MSGS[msgIdx]);
+        }, 1400);
+
+        const results = [];
+        for (let i = 0; i < classCount; i++) {
+          setLoadingMsg(`クラス ${i+1}/${classCount} を生成中...`);
+          const theme = CLASS_THEMES[i % CLASS_THEMES.length];
+          const themeDescs = {
+            hyrox_specific:     "HYROX競技の8種目（SkiErg・スレッド・ロウイング・バーピー・ウォールボール・ファーマーズキャリー・サンドバッグランジ）の動作パターンを直接練習し、競技効率を高める。",
+            lactate:            "乳酸閾値を高めるインターバル設計。高強度と短い休息を繰り返し、レース後半の失速防止と回復能力を鍛える。",
+            running:            "ランニングフォームの改善と、ファンクショナル種目後の疲労走対策。HYROXで重要な「動いた後のラン」への適応を高める。",
+            strength_endurance: "中重量×高レップのサーキットで筋持久力を強化。競技中に必要な筋肉の繰り返し出力能力を高める。",
+            aerobic_base:       "低〜中強度の長時間ワークで有酸素エンジンを底上げ。HYROXの長い競技時間を支えるエアロビックキャパシティを構築する。",
+            power:              "爆発的な力発揮と素早い動作転換を鍛える。スレッドプッシュ・サンドバッグの推進力やウォールボールの瞬発力を強化する。",
+            grip_core:          "ファーマーズキャリー・ケトルベル等を多用し、競技中に崩れやすいグリップ力とコアスタビリティを強化する。",
+            race_simulation:    "本番に近い強度・種目順でクラスを構成。ペーシング感覚と種目間の切り替えスピード・メンタルコントロールを練習する。",
+          };
+          try {
+            const res = await fetch("https://api.anthropic.com/v1/messages", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": apiKey,
+                "anthropic-version": "2023-06-01",
+                "anthropic-dangerous-direct-browser-access": "true"
+              },
+              body: JSON.stringify({
+                model: "claude-sonnet-4-6",
+                max_tokens: 3000,
+                messages: [{ role: "user", content: buildPrompt(equipList, theme.key, theme.label, themeDescs[theme.key], i, classCount) }],
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            const text = data.content?.map(c => c.text||"").join("") || "";
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("JSONの解析に失敗しました");
+            results.push(JSON.parse(jsonMatch[0]));
+            setClasses([...results]);
+            setProgress(Math.round(((i+1)/classCount)*100));
+          } catch(e) {
+            console.error(e);
+            results.push({ class_title: `クラス${i+1} — 生成エラー`, theme_key: theme.key, error: true });
+            setClasses([...results]);
+            setProgress(Math.round(((i+1)/classCount)*100));
+          }
+        }
+        clearInterval(intervalRef.current);
+        setLoading(false); setActiveClass(0);
+      };
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#0A0A0A", fontFamily: "'Bebas Neue', 'Arial Black', sans-serif", color: "#F0F0F0" }}>
+
+          {/* Header */}
+          <div style={{ background: "linear-gradient(180deg,#111 0%,#0A0A0A 100%)", borderBottom: "1px solid #1E1E1E", padding: "20px 24px", display: "flex", alignItems: "center", gap: 16 }}>
+            <div style={{ width: 44, height: 44, background: "linear-gradient(135deg,#FF6B2B,#FF3D00)", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>⚡</div>
+            <div>
+              <div style={{ fontSize: 28, letterSpacing: 4, lineHeight: 1 }}>HYROX CLASS DESIGNER</div>
+              <div className="body-text" style={{ fontSize: 12, color: "#888", marginTop: 2, letterSpacing: 1 }}>AI-POWERED 60-MIN CLASS BUILDER</div>
+            </div>
+          </div>
+
+          <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 16px", display: "grid", gap: 24 }}>
+
+            {/* Settings */}
+            <div style={{ background: "#111", border: "1px solid #1E1E1E", borderRadius: 12, padding: 24 }}>
+              <div style={{ fontSize: 20, letterSpacing: 3, color: "#FF6B2B", marginBottom: 20 }}>▸ SETTINGS</div>
+
+              {/* Anthropic Key */}
+              <div style={{ marginBottom: 20 }}>
+                <div className="condensed" style={{ fontSize: 12, letterSpacing: 2, color: "#888", marginBottom: 8 }}>ANTHROPIC API KEY</div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input className="apikey-input" type={showKey?"text":"password"} placeholder="sk-ant-..." value={apiKey} onChange={e=>saveKey(e.target.value)} />
+                  <button onClick={()=>setShowKey(!showKey)} style={{ background:"#1A1A1A",border:"1px solid #333",borderRadius:6,color:"#888",cursor:"pointer",padding:"10px 12px",fontFamily:"Barlow,sans-serif",fontSize:13,whiteSpace:"nowrap" }}>
+                    {showKey?"🙈 隠す":"👁 表示"}
+                  </button>
+                </div>
+                <div className="body-text" style={{ fontSize:11,color:"#555",marginTop:5 }}>APIキーはこのブラウザのローカルストレージにのみ保存されます。</div>
+              </div>
+
+              {/* Notion */}
+              <div style={{ marginBottom: 20, borderTop: "1px solid #1E1E1E", paddingTop: 18 }}>
+                <div style={{ fontSize: 15, letterSpacing: 2, color: "#888", marginBottom: 12 }}>🗒️ NOTION EXPORT <span className="body-text" style={{ fontSize: 11, color: "#444", letterSpacing: 0 }}>（Notionのインテグレーション設定が必要）</span></div>
+                <div style={{ marginBottom: 8 }}>
+                  <div className="condensed" style={{ fontSize: 12, letterSpacing: 2, color: "#666", marginBottom: 6 }}>INTEGRATION TOKEN</div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input className="apikey-input" type={showNotionKey?"text":"password"} placeholder="secret_..." value={notionKey} onChange={e=>saveNotionKey(e.target.value)} />
+                    <button onClick={()=>setShowNotionKey(!showNotionKey)} style={{ background:"#1A1A1A",border:"1px solid #333",borderRadius:6,color:"#888",cursor:"pointer",padding:"10px 12px",fontFamily:"Barlow,sans-serif",fontSize:13 }}>{showNotionKey?"🙈":"👁"}</button>
+                  </div>
+                </div>
+                <div>
+                  <div className="condensed" style={{ fontSize: 12, letterSpacing: 2, color: "#666", marginBottom: 6 }}>DATABASE ID</div>
+                  <input className="apikey-input" type="text" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" value={notionDbId} onChange={e=>saveNotionDb(e.target.value)} style={{ width:"100%" }} />
+                  <div className="body-text" style={{ fontSize:11,color:"#444",marginTop:4 }}>URL末尾の32文字英数字（ハイフンなし・あり両方可）</div>
+                </div>
+              </div>
+
+              {/* Class count */}
+              <div style={{ borderTop: "1px solid #1E1E1E", paddingTop: 18, marginBottom: 20 }}>
+                <div className="condensed" style={{ fontSize: 12, letterSpacing: 2, color: "#FF6B2B", marginBottom: 10 }}>設計クラス数</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <button className="stepper-btn" onClick={()=>setClassCount(Math.max(1,classCount-1))}>−</button>
+                  <div style={{ background:"#1F0E05",border:"1px solid #FF6B2B66",borderRadius:8,padding:"8px 20px",fontSize:28,letterSpacing:2,minWidth:70,textAlign:"center",color:"#FF6B2B" }}>{classCount}</div>
+                  <button className="stepper-btn" onClick={()=>setClassCount(Math.min(8,classCount+1))}>＋</button>
+                  <div className="body-text" style={{ color:"#666",fontSize:13 }}>クラス（最大8）</div>
+                </div>
+                <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {Array.from({length: classCount}, (_,i) => {
+                    const t = CLASS_THEMES[i % CLASS_THEMES.length];
+                    return (
+                      <div key={i} className="theme-pill" style={{ background: t.color+"22", border: `1px solid ${t.color}55`, color: t.color }}>
+                        {t.icon} CLASS {i+1}: {t.label}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Equipment */}
+              <div style={{ marginBottom: 20 }}>
+                <div className="condensed" style={{ fontSize: 12, letterSpacing: 2, color: "#888", marginBottom: 10 }}>
+                  使用器具を選択（{selectedEquipment.length}種類）
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px,1fr))", gap: 8 }}>
+                  {HYROX_EQUIPMENT.map(eq => (
+                    <div key={eq.id} className={`eq-chip ${equipment[eq.id]?"selected":""}`} onClick={()=>toggleEquipment(eq.id)}>
+                      <span style={{ fontSize: 18 }}>{eq.icon}</span>
+                      <span className="body-text" style={{ fontSize:13,fontWeight:600,flex:1 }}>{eq.name}</span>
+                      {equipment[eq.id] && (
+                        <div onClick={e=>e.stopPropagation()} style={{ display:"flex",alignItems:"center",gap:4 }}>
+                          <button className="eq-stepper-btn" onClick={()=>setCount(eq.id,-1)}>−</button>
+                          <span className="body-text" style={{ fontSize:14,fontWeight:700,minWidth:20,textAlign:"center",color:"#FF6B2B" }}>{equipment[eq.id]}</span>
+                          <button className="eq-stepper-btn" onClick={()=>setCount(eq.id,+1)}>＋</button>
+                          <span className="body-text" style={{ fontSize:11,color:"#888" }}>{eq.unit}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Generate */}
+              <button className="generate-btn" onClick={generateClasses} disabled={loading}>
+                {loading
+                  ? <span style={{ display:"flex",alignItems:"center",justifyContent:"center",gap:12 }}><span className="spin">◈</span>GENERATING {progress}%</span>
+                  : classCount>1 ? `⚡ GENERATE ${classCount} CLASS PLANS` : "⚡ GENERATE CLASS PLAN"}
+              </button>
+              {loading && (
+                <>
+                  <div className="progress-bar-track"><div className="progress-bar-fill" style={{ width:progress+"%" }} /></div>
+                  <div style={{ marginTop:8,display:"flex",alignItems:"center",gap:10,justifyContent:"center" }}>
+                    <div className="pulse-dot" />
+                    <span className="body-text" style={{ fontSize:13,color:"#888" }}>{loadingMsg}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Results */}
+            {classes.length > 0 && (
+              <div>
+                {classes.length > 1 && (
+                  <div style={{ display:"flex",gap:6,flexWrap:"wrap",marginBottom:16 }}>
+                    {classes.map((cls,i) => {
+                      const t = CLASS_THEMES.find(t=>t.key===cls.theme_key) || CLASS_THEMES[i%CLASS_THEMES.length];
+                      return (
+                        <button key={i} className={`class-tab ${activeClass===i?"active":""}`}
+                          style={{ borderColor: activeClass===i ? t.color : "#333", color: activeClass===i ? t.color : "#666" }}
+                          onClick={()=>setActiveClass(i)}>
+                          {t.icon} CLASS {i+1}
+                          {loading && i===classes.length-1 && <span className="spin" style={{ marginLeft:6 }}>◈</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {classes[activeClass] && !classes[activeClass].error && (
+                  <ClassCard key={activeClass} cls={classes[activeClass]} index={activeClass} total={classes.length} equipment={equipment} notionKey={notionKey} notionDbId={notionDbId} />
+                )}
+                {classes[activeClass]?.error && (
+                  <div style={{ background:"#1A0A0A",border:"1px solid #6A2D2D",borderRadius:12,padding:24,textAlign:"center" }}>
+                    <div style={{ fontSize:20,color:"#FF8888",marginBottom:8 }}>⚠️ 生成エラー</div>
+                    <div className="body-text" style={{ color:"#888",fontSize:14 }}>このクラスの生成に失敗しました。再生成してください。</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "HYROX Class Designer",
+  "short_name": "HYROXClass",
+  "description": "AI-powered HYROX 60-min class builder powered by Claude",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0A0A0A",
+  "theme_color": "#FF6B2B"
+}
